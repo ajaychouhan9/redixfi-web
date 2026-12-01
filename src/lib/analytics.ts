@@ -50,8 +50,16 @@ function utm(): { utm_source?: string; utm_medium?: string; utm_campaign?: strin
   }
 }
 
+const lastSentAt: Record<string, number> = {};
+
 function send(event: string, extra: Record<string, unknown> = {}): void {
   if (typeof window === "undefined") return;
+  // one tap can reach this twice (the page-wide link listener and the link's own handler): the same click event is counted once
+  if (event === "start_free_click") {
+    const now = Date.now();
+    if (now - (lastSentAt[event] ?? 0) < 1500) return;
+    lastSentAt[event] = now;
+  }
   // our own automated checks (a browser driven by a script) are not visitors
   if (typeof navigator !== "undefined" && navigator.webdriver) return;
   try {
@@ -65,6 +73,31 @@ export function track(event: AnalyticsEvent, props?: Record<string, string | num
   void props;
   const name = FUNNEL_NAME[event];
   if (name) send(name);
+}
+
+const SIGNUP_KEY = "redixfi:signup-started";
+let signupSentInMemory = false;
+
+/** The visitor shows sign-up intent (opened the form in sign-up mode, switched to "Create account", or chose Google): counted once per browser session.
+ *  Opening the login page alone is NOT a sign-up start: people who already have an account open it too. */
+export function trackSignupIntent(): void {
+  if (typeof window === "undefined" || signupSentInMemory) return;
+  try {
+    if (window.sessionStorage.getItem(SIGNUP_KEY)) {
+      signupSentInMemory = true;
+      return;
+    }
+    window.sessionStorage.setItem(SIGNUP_KEY, "1");
+  } catch {
+    /* no storage: still once per page load */
+  }
+  signupSentInMemory = true;
+  send("signup_started");
+}
+
+/** True for a link that goes to the sign-up form (/login?mode=signup...). */
+export function isSignupHref(href: string | null | undefined): boolean {
+  return !!href && /^\/login\?(?:[^#]*&)?mode=signup(?:&|#|$)/.test(href);
 }
 
 /** One page view per page the visitor opens. The first page of a visit is marked as the entry page. */

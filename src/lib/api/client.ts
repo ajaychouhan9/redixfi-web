@@ -27,6 +27,8 @@ export interface FetchOpts {
   body?: unknown;
   /** ms; overrides DEFAULT_TIMEOUT_MS for one call (e.g. a deliberately long export/report fetch). */
   timeoutMs?: number;
+  /** let the request finish after the page is left (a link click that opens a new page); used by the funnel events. */
+  keepalive?: boolean;
 }
 
 // 2026-09-11 fix — no request here EVER had a timeout before this. A slow/
@@ -74,6 +76,7 @@ async function rawFetch(path: string, opts: FetchOpts = {}): Promise<Response> {
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    ...(opts.keepalive ? { keepalive: true } : {}),
   };
   if (typeof opts.revalidate === "number") {
     fetchInit.next = { revalidate: opts.revalidate };

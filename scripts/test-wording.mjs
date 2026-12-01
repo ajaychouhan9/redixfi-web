@@ -321,7 +321,7 @@ if (oldNameHits.length) {
 // 2026-11-02: no sign-up call to action may render for a logged-in user. A file that prints one must gate it (GuestOnly) or check the user itself.
 const ctaHits = [];
 const CTA_TEXT = ["Sign up free", "Create a free account", "mode=signup"];
-const CTA_ALLOWED = new Set(["app/(app)/login/page.tsx", "components/app/ask/AnonAsk.tsx", "components/app/VisitorIntroStrip.tsx", "lib/nav-items.ts"]);   // nav-items only builds the address; the callers check who is logged in
+const CTA_ALLOWED = new Set(["app/(app)/login/page.tsx", "components/app/ask/AnonAsk.tsx", "components/app/VisitorIntroStrip.tsx", "lib/nav-items.ts", "lib/analytics.ts"]);   // nav-items only builds the address; the callers check who is logged in. analytics.ts only recognises the address to count a tap (prints nothing)
 for (const file of files(ROOT)) {
   const rel = file.slice(ROOT.length).replace(/\\/g, "/");
   if (CTA_ALLOWED.has(rel)) continue;

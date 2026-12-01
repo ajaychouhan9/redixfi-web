@@ -89,6 +89,7 @@ export function PlanCard({
       return;
     }
     if (!user) {
+      track("trial_cta_click", { page: "pricing" }); // a logged-out visitor who taps a plan is on the way to sign-up
       router.push("/login");
       return;
     }

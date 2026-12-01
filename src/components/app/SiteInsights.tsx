@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 
-import { trackPageView } from "@/lib/analytics";
+import { isSignupHref, track, trackPageView } from "@/lib/analytics";
 
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID?.trim() ?? "";
 // Pages that show a person's own data: Clarity hides all their text, and every input box everywhere is hidden by the observer below.
@@ -21,6 +21,17 @@ export function SiteInsights() {
   useEffect(() => {
     trackPageView();
   }, [pathname]);
+
+  // Every link into sign-up counts as a "Start free" tap, wherever it sits (header, stock page, pricing, My rules, Ask AI, limits): one listener for the whole site,
+  // so a new sign-up link is counted without remembering to add a call to it. The same tap is counted once (see analytics.ts).
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (a && isSignupHref(a.getAttribute("href"))) track("trial_cta_click", { page: "any" });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   useEffect(() => {
     if (!CLARITY_ID) return;

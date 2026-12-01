@@ -804,7 +804,7 @@ export async function submitFeedback(body: { text: string; page: "stock" | "no_r
 /** One funnel step from the browser (POST /events). Anonymous on purpose: the visitor id travels in X-Visitor-Id, never a token or a name. */
 export async function sendFunnelEvent(body: Record<string, unknown>): Promise<void> {
   // @auth-ok: a visitor is not signed in; the event carries no personal data
-  await apiMutate("/events", "POST", body);
+  await apiMutate("/events", "POST", body, { keepalive: true }); // keepalive: a tap on a link that opens the next page must not cancel the event
 }
 
 /** The one free Ask AI question a day for a visitor who is not signed in (POST /ask/anon). */

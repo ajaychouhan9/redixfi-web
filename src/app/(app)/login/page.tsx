@@ -8,7 +8,7 @@ import { getFirebaseAuth, describeAuthError } from "@/lib/auth/firebase";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { Card } from "@/components/ui/Card";
 import { RedixFiLogo } from "@/components/brand/RedixFiLogo";
-import { track } from "@/lib/analytics";
+import { trackSignupIntent } from "@/lib/analytics";
 import { GoogleOneTap } from "@/components/app/GoogleOneTap";
 
 /**
@@ -91,10 +91,10 @@ export default function LoginPage() {
     }
   }, []);
 
-  // opening this page is the "sign-up started" step of the funnel
+  // "sign-up started" = the form is in sign-up mode (opened that way, or switched to it), or the visitor chose Google. Opening the page to log in is not a start.
   useEffect(() => {
-    track("signup_started");
-  }, []);
+    if (mode === "signup") trackSignupIntent();
+  }, [mode]);
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -122,6 +122,7 @@ export default function LoginPage() {
   }
 
   async function signInWithGoogle() {
+    trackSignupIntent();
     setError(null);
     setBusy(true);
     try {
@@ -141,6 +142,7 @@ export default function LoginPage() {
 
   /** Google one-tap: the browser's own "Continue as <name>" card. The Google credential is exchanged for a Firebase sign-in, then the same login as the button. */
   async function signInWithGoogleCredential(credential: string) {
+    trackSignupIntent();
     setError(null);
     setBusy(true);
     try {

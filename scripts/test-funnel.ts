@@ -19,7 +19,18 @@ assert.ok(privacy.includes("Microsoft Clarity") && privacy.includes("Cloudflare 
 
 // sign-up: one screen, Google first, one-tap, lands on the stock
 const login = read("app/(app)/login/page.tsx");
-assert.ok(login.includes("GoogleOneTap") && login.includes("redixfi:last-stock") && login.includes('track("signup_started")'), "one-tap, last stock, funnel step");
+assert.ok(login.includes("GoogleOneTap") && login.includes("redixfi:last-stock") && login.includes("trackSignupIntent"), "one-tap, last stock, funnel step");
+// 1 Dec 2026: "sign-up started" is sign-up intent, not a login-page open; every link into sign-up counts as Start free; the event survives leaving the page
+assert.ok(!login.includes('track("signup_started")') && login.includes('if (mode === "signup") trackSignupIntent();') && /async function signInWithGoogle\(\) \{\s+trackSignupIntent\(\);/.test(login) && /async function signInWithGoogleCredential\(credential: string\) \{\s+trackSignupIntent\(\);/.test(login), "sign-up started = sign-up mode, Google or one-tap");
+assert.ok(a.includes("export function trackSignupIntent") && a.includes("redixfi:signup-started") && a.includes("export function isSignupHref") && a.includes("< 1500"), "once per session, one tap counted once");
+assert.ok(si.includes('document.addEventListener("click", onClick, true)') && si.includes("isSignupHref(a.getAttribute(\"href\"))"), "one page-wide listener counts every sign-up link");
+assert.ok(read("lib/api/mutations.ts").includes('{ keepalive: true }') && read("lib/api/client.ts").includes("keepalive: true"), "funnel events are not cancelled by the next page loading");
+assert.ok(read("components/app/WatchlistButton.tsx").includes('track("trial_cta_click", { page: "watchlist" })') && read("components/app/billing/PlanCard.tsx").includes('track("trial_cta_click", { page: "pricing" })'), "programmatic paths into sign-up are counted");
+{
+  const re = /^\/login\?(?:[^#]*&)?mode=signup(?:&|#|$)/;
+  for (const h of ["/login?mode=signup", "/login?mode=signup&next=%2Fstocks%2FBEL", "/login?next=%2Fx&mode=signup"]) assert.ok(re.test(h), h);
+  for (const h of ["/login", "/login?next=%2Fx", "/login?mode=signin", "/pricing?mode=signup", "/login?xmode=signup"]) assert.ok(!re.test(h), h);
+}
 assert.ok(read("components/app/GoogleOneTap.tsx").includes("NEXT_PUBLIC_GOOGLE_CLIENT_ID") && read("components/app/GoogleOneTap.tsx").includes("if (!CLIENT_ID) return;"), "one-tap needs the owner's client id");
 assert.ok(read("components/app/CurrentSymbolSync.tsx").includes("redixfi:last-stock"), "the stock page remembers itself");
 
