@@ -16,23 +16,24 @@ const DISALLOW = [
   "/full-check",
   "/theme-preview",
   "/me",
-  // per-stock working pages: noindex duplicates of /stocks/<symbol>, kept away from crawlers to save server work (14 Nov 2026)
-  "/signals/",
-  "/research/",
+  // 1 Dec 2026: /signals/<symbol> and /research/<symbol> are NOT disallowed any more. They are permanent redirects to /stocks/<symbol>; a crawler that is
+  // told not to fetch them can never see the redirect, so Search Console kept them as "blocked by robots.txt" and the old noindex copies never dropped out.
   // search-result addresses: a query string is never a page of its own
   "/*?q=",
   "/*&q=",
   "/*?search=",
   "/*&search=",
 ];
-// Honoured by Bing and most other bots; Google ignores it. Harmless for indexing speed at this site size.
-const CRAWL_DELAY = 5;
+// No Crawl-delay line (1 Dec 2026): Google ignores it, and the crawl rate is held by Cloudflare caching and the nginx limits instead.
 
-// AI search engines and user-initiated fetchers (16 Nov 2026): allowed, with the same rules as every other crawler.
-// They fetch a page when a person asks about it or to list it in search results; they are not the training crawlers below.
-const AI_SEARCH_AGENTS = ["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "Claude-User"];
-// AI training crawlers: not allowed to crawl (14 Nov 2026). Googlebot and Bingbot are not listed, so they follow the general rule.
-const AI_TRAINING_AGENTS = ["GPTBot", "CCBot", "ClaudeBot", "Bytespider", "Amazonbot", "Meta-ExternalAgent"];
+// AI crawlers (1 Dec 2026, owner decision): the search and user-initiated fetchers AND the model crawlers named below are allowed on public pages with the same
+// private-area rules as everyone else. Their speed is held by an nginx limit on the origin, and cached pages cost the origin nothing.
+const AI_ALLOWED_AGENTS = [
+  "OAI-SearchBot", "ChatGPT-User", "GPTBot", "Claude-SearchBot", "Claude-User", "ClaudeBot", "anthropic-ai", "PerplexityBot", "Perplexity-User",
+  "Google-Extended", "Applebot", "Applebot-Extended",
+];
+// Not named by the owner and not search engines: kept closed (aggressive or no search benefit).
+const BLOCKED_AGENTS = ["CCBot", "Bytespider", "Amazonbot", "Meta-ExternalAgent"];
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -41,16 +42,14 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: ALLOW,
         disallow: DISALLOW,
-        crawlDelay: CRAWL_DELAY,
       },
       {
-        userAgent: AI_SEARCH_AGENTS,
+        userAgent: AI_ALLOWED_AGENTS,
         allow: ALLOW,
         disallow: DISALLOW,
-        crawlDelay: CRAWL_DELAY,
       },
       {
-        userAgent: AI_TRAINING_AGENTS,
+        userAgent: BLOCKED_AGENTS,
         disallow: "/",
       },
     ],

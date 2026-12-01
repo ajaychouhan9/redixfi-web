@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { TopMovers } from "@/components/app/market/TopMovers";
 import { SHARE_IMAGE } from "@/lib/seo/share-image";
 
-const TITLE = "Top Gainers and Losers on the NSE: the five largest price rises and falls | RedixFi";
+const TITLE = "Gainers and Losers on the NSE: the five largest price rises and falls | RedixFi";
 const DESCRIPTION = "The five largest price rises and the five largest price falls among liquid NSE stocks, with the date of the figures. Not a forecast or a recommendation.";
 
 // No request on the server (the list loads in the browser); a refresh window stops the cached page outliving a deploy.

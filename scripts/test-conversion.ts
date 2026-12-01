@@ -41,27 +41,24 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\
   assert.ok(!strip(read("components/ui/FreshnessDot.tsx")).includes("Market feed live"), "no bare 'Market feed live'");
 }
 
-// ---- 3. robots
+// ---- 3. robots (rewritten 1 Dec 2026: AI crawlers allowed, no Crawl-delay, /signals/ and /research/ redirects reachable)
 {
   const r = robots();
   const rules = Array.isArray(r.rules) ? r.rules : [r.rules];
   const general = rules[0];
-  const search = rules.find((x) => Array.isArray(x.userAgent) && x.userAgent.includes("OAI-SearchBot"));
-  const training = rules.find((x) => Array.isArray(x.userAgent) && x.userAgent.includes("GPTBot"));
-  assert.ok(search && training, "search and training rule blocks exist");
-  for (const ua of ["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "Claude-User"]) {
-    assert.ok((search!.userAgent as string[]).includes(ua) && !(training!.userAgent as string[]).includes(ua), `${ua} is allowed`);
+  const ai = rules.find((x) => Array.isArray(x.userAgent) && x.userAgent.includes("OAI-SearchBot"));
+  const closed = rules.find((x) => Array.isArray(x.userAgent) && x.userAgent.includes("Bytespider"));
+  assert.ok(ai && closed, "AI allow block and closed block exist");
+  for (const ua of ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "Claude-SearchBot", "Claude-User", "ClaudeBot", "Google-Extended", "Applebot", "Applebot-Extended"]) {
+    assert.ok((ai!.userAgent as string[]).includes(ua) && !(closed!.userAgent as string[]).includes(ua), `${ua} is allowed`);
   }
-  for (const ua of ["GPTBot", "CCBot", "Bytespider", "ClaudeBot", "Amazonbot", "Meta-ExternalAgent"]) {
-    assert.ok((training!.userAgent as string[]).includes(ua), `${ua} stays blocked`);
-  }
-  assert.equal(training!.disallow, "/");
-  assert.deepEqual(search!.disallow, general.disallow, "AI search agents get the same disallow list");
-  assert.deepEqual(search!.allow, general.allow);
-  assert.equal(search!.crawlDelay, 5);
-  assert.equal(general.crawlDelay, 5);
+  for (const ua of ["CCBot", "Bytespider", "Amazonbot", "Meta-ExternalAgent"]) assert.ok((closed!.userAgent as string[]).includes(ua), `${ua} stays closed`);
+  assert.equal(closed!.disallow, "/");
+  assert.deepEqual(ai!.disallow, general.disallow, "AI crawlers get the same private-area rules");
+  assert.deepEqual(ai!.allow, general.allow);
+  assert.equal(general.crawlDelay, undefined, "no Crawl-delay: Google ignores it");
   const dis = general.disallow as string[];
-  assert.ok(dis.includes("/signals/") && dis.includes("/research/"), "/signals/ and /research/ rules kept");
+  assert.ok(!dis.includes("/signals/") && !dis.includes("/research/"), "redirecting addresses must be reachable so crawlers see the 301");
 }
 
 // ---- 4. small fixes

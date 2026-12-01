@@ -52,7 +52,7 @@ const SECTOR_METRICS: Array<{ suffix: string; title: (s: string) => string; desc
   },
   {
     suffix: "event-risk",
-    title: (s) => `Stocks with news in the last 5 days in ${s}`,
+    title: (s) => `News in the last 5 days: ${s} stocks`,
     description: (s) => `${s} stocks with a news headline that names the company in the last 5 days.`,
     params: { event_risk: true, sort: "name", order: "asc" },
   },

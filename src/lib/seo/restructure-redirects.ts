@@ -11,7 +11,8 @@ export interface Redirect {
   has?: { type: "query"; key: string; value?: string }[];
 }
 
-const NOT_REVIEW = "(?!7-day-review(?:/|$))[^/]+";
+// /signals/7-day-review is a page; /signals/movers has its own redirect (to /signals) in next.config.ts, which must not be caught by the stock rule
+const NOT_REVIEW = "(?!(?:7-day-review|movers)(?:/|$))[^/]+";
 
 export function restructureRedirects(): Redirect[] {
   const r = (source: string, destination: string, has?: Redirect["has"]): Redirect => ({ source, destination, statusCode: 301, ...(has ? { has } : {}) });

@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 import { MarketOverviewCards } from "@/components/app/market/MarketOverviewCards";
 import { SHARE_IMAGE } from "@/lib/seo/share-image";
 
-const TITLE = "Market Overview: intraday movers, market pulse, market activity and top gainers and losers | RedixFi";
+const TITLE = "Market Overview: intraday movers, market pulse, market activity and gainers and losers | RedixFi";
 const DESCRIPTION =
-  "Four pages on the NSE market: the largest price moves (Intraday), the index levels and breadth (Market Pulse), the latest concalls, insider trades, corporate events and bulk or block deals (Market Activity), and the top gainers and losers. Each says when its figures are from. Not a forecast or a recommendation.";
+  "Four pages on the NSE market: the largest price moves (Intraday), the index levels and breadth (Market Pulse), the latest concalls, insider trades, corporate events and bulk or block deals (Market Activity), and the day's gainers and losers. Each says when its figures are from. Not a forecast or a recommendation.";
 
 // The page makes no request of its own; a refresh window keeps the cached copy from outliving a deploy (a fully static page is sent with a one-year cache lifetime).
 export const revalidate = 300;

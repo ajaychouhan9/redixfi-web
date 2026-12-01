@@ -71,4 +71,18 @@ assert.ok(!read("src/components/app/stock/StockPriceChart.tsx").includes("lightw
 assert.ok(read("src/components/app/stock/LazyTabs.tsx").includes("ssr: false") && page.includes("<LazyRewindTab") && page.includes("<LazyAskAiTab"), "Rewind and Ask AI tabs load on open");
 assert.ok(read("src/components/app/home/HomeTrialLine.tsx").includes("prefetch={false}") && read("src/components/layout/AccountMenu.tsx").includes('<a href="/login" data-testid="header-login"') && read("src/components/app/InlineSignup.tsx").includes("<a ") && !read("src/components/app/StockSignupOffer.tsx").includes("<Link"), "sign-in links on the stock page are plain links (no script prefetch)");
 assert.ok(read("src/components/app/SiteInsights.tsx").includes('strategy="lazyOnload"') && read("src/components/app/SiteInsights.tsx").includes('document.body.setAttribute("data-clarity-mask", "True")'), "Clarity: strict mask, lazy load");
+// 1 Dec 2026: every old stock address goes to its new place in ONE hop, and /signals/movers is not mistaken for a stock
+{
+  const { restructureRedirects } = await import("@/lib/seo/restructure-redirects");
+  const { renamedSymbolRedirects } = await import("@/lib/seo/renamed-symbols");
+  const stockRule = restructureRedirects().find((r) => r.source.startsWith("/signals/:symbol("))!;
+  const re = new RegExp("^" + /\((.*)\)/.exec(stockRule.source)![1] + "$");
+  assert.ok(re.test("BEL") && re.test("UMIYA-MRO") && !re.test("movers") && !re.test("7-day-review"), "the stock rule skips /signals/movers and /signals/7-day-review");
+  // a renamed symbol goes straight to the new one, and the new one is not itself redirected (no chain, no loop)
+  const out = renamedSymbolRedirects();
+  const sources = new Set(out.map((r) => r.source.replace(/^\/\w+\/:old\(/, "").replace(/\).*$/, "")));
+  for (const r of out) { const dest = r.destination.split("/")[2]; assert.ok(![...sources].some((src) => src.split("|").includes(dest)), `no chain: ${r.destination}`); }
+  const robotsTxt = read("src/app/robots.ts");
+  assert.ok(!/crawlDelay:/.test(robotsTxt.replace(/\/\/.*$/gm, "")), "no Crawl-delay");
+}
 console.log("seo tests: ok");
