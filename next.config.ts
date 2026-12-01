@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { renamedSymbolRedirects } from "./src/lib/seo/renamed-symbols";
+import { renamedLegacyRedirects, renamedSymbolRedirects } from "./src/lib/seo/renamed-symbols";
 import { restructureRedirects } from "./src/lib/seo/restructure-redirects";
 
 const nextConfig: NextConfig = {
@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
       // The sitemap was a chunked index before 21 Sep 2026; search engines still request the old files.
       { source: "/sitemap-index.xml", destination: "/sitemap.xml", statusCode: 301 },
       { source: "/sitemap/:file(\\d+\\.xml)", destination: "/sitemap.xml", statusCode: 301 },
+      // 1 Dec 2026: old addresses of a renamed symbol go straight to the new page in ONE hop; these must come before the general restructure rules below.
+      ...renamedLegacyRedirects(),
       // 17 Nov 2026 restructure: stock pages, Rewind, Intraday, Market activity and Research move (see restructure-redirects.ts; /history is in it too).
       ...restructureRedirects(),
       // 19 Nov 2026: "Read a company in 15 minutes" (/start) became "The 15-Minute Stock Check". One permanent redirect, no chain.

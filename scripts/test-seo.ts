@@ -82,6 +82,12 @@ assert.ok(read("src/components/app/SiteInsights.tsx").includes('strategy="lazyOn
   const out = renamedSymbolRedirects();
   const sources = new Set(out.map((r) => r.source.replace(/^\/\w+\/:old\(/, "").replace(/\).*$/, "")));
   for (const r of out) { const dest = r.destination.split("/")[2]; assert.ok(![...sources].some((src) => src.split("|").includes(dest)), `no chain: ${r.destination}`); }
+  const { renamedLegacyRedirects, RENAMED_SYMBOLS } = await import("@/lib/seo/renamed-symbols");
+  const legacy = renamedLegacyRedirects();
+  assert.equal(legacy.length, Object.keys(RENAMED_SYMBOLS).length * 9, "per symbol: 3 pages x 2 + rewind + concall + rewind query");
+  assert.ok(legacy.every((r) => r.statusCode === 301 && /^\/stocks\/[A-Z0-9&._-]+(#\w+)?$/.test(r.destination)), "each goes straight to /stocks/<new>");
+  const cfg = read("next.config.ts");
+  assert.ok(cfg.indexOf("renamedLegacyRedirects()") < cfg.indexOf("...restructureRedirects()"), "legacy rename rules are listed before the restructure rules");
   const robotsTxt = read("src/app/robots.ts");
   assert.ok(!/crawlDelay:/.test(robotsTxt.replace(/\/\/.*$/gm, "")), "no Crawl-delay");
 }

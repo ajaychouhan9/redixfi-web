@@ -32,3 +32,20 @@ export function renamedSymbolRedirects(renamed: Record<string, string> = RENAMED
   }
   return out;
 }
+
+// 1 Dec 2026: the old per-stock addresses that themselves redirect (/signals/, /research/, /track-record/, the Rewind and concall sub-pages, /rewind?symbol=)
+// of a RENAMED symbol went old -> /stocks/<old> -> /stocks/<new> (two hops). These rules are listed BEFORE the general ones and go straight to the new page.
+export function renamedLegacyRedirects(renamed: Record<string, string> = RENAMED_SYMBOLS): (Redirect & { has?: { type: "query"; key: string; value: string }[] })[] {
+  const out: (Redirect & { has?: { type: "query"; key: string; value: string }[] })[] = [];
+  for (const [oldSymbol, newSymbol] of Object.entries(renamed)) {
+    const either = `${oldSymbol}|${oldSymbol.toLowerCase()}`;
+    for (const page of ["signals", "research", "track-record"]) {
+      out.push({ source: `/${page}/:old(${either})`, destination: `/stocks/${newSymbol}`, statusCode: 301 });
+      out.push({ source: `/${page}/:old(${either})/:rest*`, destination: `/stocks/${newSymbol}`, statusCode: 301 });
+    }
+    out.push({ source: `/stocks/:old(${either})/rewind`, destination: `/stocks/${newSymbol}#rewind`, statusCode: 301 });
+    out.push({ source: `/stocks/:old(${either})/concall-summary`, destination: `/stocks/${newSymbol}#concall`, statusCode: 301 });
+    out.push({ source: "/rewind", destination: `/stocks/${newSymbol}#rewind`, statusCode: 301, has: [{ type: "query", key: "symbol", value: either }] });
+  }
+  return out;
+}
