@@ -34,7 +34,9 @@ export function LineChart({ series, tone, intraday, onHover }: { series: Pt[]; t
     const y = (v: number) => ((hi - v) / (hi - lo)) * ph;
     const path = series.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
     const ticks = [0, 1, 2, 3, 4].map((k) => lo + ((hi - lo) * k) / 4);
-    const xl = [0, 1, 2, 3].map((k) => Math.round((k * (series.length - 1)) / 3));
+    // four time labels; a label equal to the one before it is left out (early in the day the 1D series is short and showed "09:30" twice, 3 Dec 2026)
+    const xl = [0, 1, 2, 3].map((k) => Math.round((k * (series.length - 1)) / 3))
+      .filter((i, k, all) => k === 0 || label(series[i].t, intraday) !== label(series[all[k - 1]].t, intraday));
     return { x, y, path, ticks, xl, pw, ph };
   }, [series]);
 
@@ -63,7 +65,7 @@ export function LineChart({ series, tone, intraday, onHover }: { series: Pt[]; t
       ))}
       <path d={geo.path} fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {geo.xl.map((i, k) => (
-        <text key={i} x={geo.x(i)} y={H - 5} fontSize="12" fill="var(--foreground-muted, #4b5563)" textAnchor={k === 0 ? "start" : k === 3 ? "end" : "middle"}>{label(series[i].t, intraday)}</text>
+        <text key={i} x={geo.x(i)} y={H - 5} fontSize="12" fill="var(--foreground-muted, #4b5563)" textAnchor={k === 0 ? "start" : i === series.length - 1 && k > 0 ? "end" : "middle"}>{label(series[i].t, intraday)}</text>
       ))}
       {at !== null && (
         <g>
