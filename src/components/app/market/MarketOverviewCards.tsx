@@ -28,7 +28,7 @@ export function MarketOverviewCards() {
     let cancelled = false;
     getMarketOverview()
       .then((env) => {
-        if (!cancelled) setTags(cardTags(env.data.market_state, env.data.as_of_date));
+        if (!cancelled) setTags(cardTags(env.data.market_state, env.data.as_of_date, env.data.market_session?.latest_completed_session));
       })
       .catch(() => {
         /* the cards still work without a tag */

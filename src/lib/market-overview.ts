@@ -15,8 +15,12 @@ export function closeTag(asOfDate: string | null | undefined): string | null {
   return `As of ${formatShortDate(iso)} close`;
 }
 
-export function cardTags(marketState: string | null | undefined, asOfDate: string | null | undefined): Record<OverviewCardId, string | null> {
-  const close = closeTag(asOfDate);
+/**
+ * `lastClosed` (the API's market_session.latest_completed_session) wins over `asOfDate`: while the market is open as_of_date is TODAY, and the
+ * tags said "As of 03 Dec close" at 10:00 on 3 Dec, a close that had not happened (3 Dec 2026). Older callers without it keep as_of_date.
+ */
+export function cardTags(marketState: string | null | undefined, asOfDate: string | null | undefined, lastClosed?: string | null): Record<OverviewCardId, string | null> {
+  const close = closeTag(lastClosed || asOfDate);
   return {
     intraday: marketState === "OPEN" ? LIVE_TAG : close,
     pulse: close,

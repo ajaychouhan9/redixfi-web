@@ -133,6 +133,8 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\
 {
   assert.deepEqual(cardTags("OPEN", "2026-11-17"), { intraday: LIVE_TAG, pulse: "As of 17 Nov close", activity: "As of 17 Nov close", movers: "As of 17 Nov close", news: NEWS_TAG, volatility: "As of 17 Nov close" }, '"Live" only on Intraday, only while open');
   assert.deepEqual(cardTags("CLOSED", "2026-11-17"), { intraday: "As of 17 Nov close", pulse: "As of 17 Nov close", activity: "As of 17 Nov close", movers: "As of 17 Nov close", news: NEWS_TAG, volatility: "As of 17 Nov close" });
+  // 3 Dec 2026: while open, as_of_date is today; the close tags use the last completed session, never a close that has not happened
+  assert.deepEqual(cardTags("OPEN", "2026-12-03", "2026-12-02"), { intraday: LIVE_TAG, pulse: "As of 02 Dec close", activity: "As of 02 Dec close", movers: "As of 02 Dec close", news: NEWS_TAG, volatility: "As of 02 Dec close" });
   assert.equal(cardTags("OPEN", null).pulse, null, "no date, no tag");
   assert.equal(closeTag("2026-11-14"), "As of 14 Nov close");
   const cards = strip(read("components/app/market/MarketOverviewCards.tsx"));
