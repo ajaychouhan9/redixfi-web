@@ -60,6 +60,12 @@ assert.deepEqual(sideRows(scan, "down").map((r) => r.symbol), ["D", "E"], "loser
 assert.deepEqual(sideRows(null, "up"), []);
 assert.equal(stripAsOf({ as_of_date: "2026-11-25", market_session: { phase: "post_market" } as never, india_vix: undefined }), "As of 25 Nov 2026 close");
 assert.equal(stripAsOf({ as_of_date: "", market_session: undefined, india_vix: undefined }), null);
+// 3 Dec 2026: in the session the index snapshot's own time as "As of HH:MM IST"; never the global-cues time, never a close that has not happened
+const sess = (phase: string, cur: string | null, last: string) => ({ phase, current_trading_session: cur, latest_completed_session: last }) as never;
+assert.equal(stripAsOf({ as_of_date: "2026-12-03", market_session: sess("live", "2026-12-03", "2026-12-02"), india_vix: { source: "index_snapshot", as_of: "2026-12-03T10:42:12+05:30" } as never }), "As of 10:42 IST");
+assert.equal(stripAsOf({ as_of_date: "2026-12-03", market_session: sess("live", "2026-12-03", "2026-12-02"), india_vix: { source: "global_cues", as_of: "2026-12-03T06:30:00+05:30" } as never }), "As of 2 Dec 2026 close");
+assert.equal(stripAsOf({ as_of_date: "2026-12-03", market_session: sess("pre_market", null, "2026-12-02"), india_vix: undefined }), "As of 2 Dec 2026 close", "before the open: yesterday's close");
+assert.equal(stripAsOf({ as_of_date: "2026-12-03", market_session: sess("post_market", "2026-12-03", "2026-12-03"), india_vix: { source: "index_snapshot", as_of: "2026-12-03T15:45:00+05:30" } as never }), "As of 3 Dec 2026 close");
 const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const movers = read("components/app/home/HomeMovers.tsx");
 assert.ok(movers.includes("Gainers") && movers.includes("Losers") && movers.includes("return null") && !movers.includes("Loading"), "tabs, and the card hides with no data");

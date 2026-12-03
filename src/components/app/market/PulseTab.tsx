@@ -7,7 +7,8 @@ import { MarketPulseCard } from "@/components/app/MarketPulseCard";
 import { getIntradaySession, getMarketOverview } from "@/lib/api/endpoints";
 import type { IntradaySession, MarketOverview } from "@/lib/api/types";
 import { formatShortDate } from "@/lib/format";
-import { LIVE_LABEL, atCloseLabel } from "@/lib/market-labels";
+import { atCloseLabel } from "@/lib/market-labels";
+import { indexSnapshotTime, sessionTimeTag } from "@/lib/market-overview";
 
 /** Pulse: the index levels, breadth and the Market Pulse card, each with its date. Loaded in the browser so the page stays static. */
 export function PulseTab() {
@@ -28,8 +29,11 @@ export function PulseTab() {
     };
   }, []);
 
-  const live = overview?.market_state === "OPEN";
-  const basis = overview ? (live ? LIVE_LABEL : overview.as_of_date ? atCloseLabel(overview.as_of_date) : null) : null;
+  // 3 Dec 2026: the index tiles said "Live (15 min delayed)" in the session. Now the snapshot's own time ("As of 10:42 IST") in the session and
+  // "As of <date> close" otherwise, the same rule as the Market Overview card (lib/market-overview.ts).
+  const basis = overview
+    ? sessionTimeTag(overview.market_state, overview.market_session?.current_trading_session, overview.market_session?.latest_completed_session ?? overview.as_of_date, indexSnapshotTime(overview.india_vix))
+    : null;
   const idx = (label: string, q?: { close: number; change_pct: number | null } | null) =>
     q ? (
       <div className="rounded-lg border border-border bg-surface p-3" data-testid="pulse-index">

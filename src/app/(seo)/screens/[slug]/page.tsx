@@ -13,6 +13,7 @@ import { ScreenMoreRows } from "@/components/seo/ScreenMoreRows";
 import { TrialCta } from "@/components/app/TrialCta";
 import { quarterDate } from "@/lib/seo/stock-facts";
 import type { FundamentalsCoverage } from "@/lib/api/types";
+import { closeTag } from "@/lib/market-overview";
 
 export const revalidate = 120;
 // Without generateStaticParams a dynamic route is rendered on EVERY request and `revalidate` is ignored (found 14 Nov 2026: no-store, no ISR).
@@ -124,6 +125,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ slug: s
   // a visitor's personal token. Same locked/unlocked view any anonymous
   // visitor gets on the real Signals list.
   const env = await getSignals({ ...screen.params, size: 10 }, { revalidate: 120 });
+  const readingsTag = closeTag(env.page_info.fundamentals_coverage?.measured_as_of ?? null);
 
   // ItemList: the accurate Schema.org type for a ranked list of named
   // items (here, stocks matching the screen's real filter/sort) — B8-safe
@@ -150,7 +152,10 @@ export default async function ScreenPage({ params }: { params: Promise<{ slug: s
 
       <Breadcrumbs crumbs={[{ name: "Home", href: "/" }, { name: "Stock screens", href: "/screens" }, { name: screen.title, href: `/screens/${screen.slug}` }]} />
       <h1 className="mb-1 text-xl font-semibold">{screen.title}</h1>
-      <p className="mb-4 text-sm text-foreground-muted">{screen.description}</p>
+      <p className="mb-1 text-sm text-foreground-muted">{screen.description}</p>
+      {/* 3 Dec 2026: the list had no date; its readings are from the last completed session (2 Dec while 3 Dec was trading), so it says so */}
+      {readingsTag && <p className="mb-4 text-xs text-foreground-muted" data-testid="screen-asof">{readingsTag}</p>}
+      {!readingsTag && <div className="mb-3" />}
 
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[420px] text-sm">

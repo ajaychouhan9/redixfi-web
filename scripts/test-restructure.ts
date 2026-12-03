@@ -8,7 +8,7 @@ import { restructureRedirects } from "../src/lib/seo/restructure-redirects.ts";
 import { NAV_ITEMS, BOTTOM_ITEMS, ACCOUNT_ITEMS, activeNavId, signupHref } from "../src/lib/nav-items.ts";
 import { STOCK_TABS, DEFAULT_STOCK_TAB, neighbourTab, tabFromHash, tabFromSearch } from "../src/lib/stock-tabs.ts";
 import { stockPath, stockTabPath } from "../src/lib/seo/stock-symbol.ts";
-import { cardTags, closeTag, LIVE_TAG, NEWS_TAG } from "../src/lib/market-overview.ts";
+import { cardTags, closeTag, indexSnapshotTime, istDataTime, labelDataTime, LIVE_TAG, NEWS_TAG, sessionTimeTag } from "../src/lib/market-overview.ts";
 import { previewLabel, previewRows } from "../src/lib/home-movers.ts";
 import { formatShares, volumeLine } from "../src/lib/intraday-volume-filter.ts";
 import { REWIND_FOOTER, REWIND_INTRO, REWIND_MOVES, REWIND_PERIODS, rewindRow, rewindSummary, sessionNumbers } from "../src/lib/rewind-simple.ts";
@@ -136,6 +136,39 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\
   // 3 Dec 2026: while open, as_of_date is today; the close tags use the last completed session, never a close that has not happened
   assert.deepEqual(cardTags("OPEN", "2026-12-03", "2026-12-02"), { intraday: LIVE_TAG, pulse: "As of 02 Dec close", activity: "As of 02 Dec close", movers: "As of 02 Dec close", news: NEWS_TAG, volatility: "As of 02 Dec close" });
   assert.equal(cardTags("OPEN", null).pulse, null, "no date, no tag");
+  // 3 Dec 2026 (owner decision): Pulse and Gainers & Losers carry the data's own time in the session, never "Live"
+  const now = { currentSession: "2026-12-03", pulse: { date: "2026-12-03", clock: "10:42" }, movers: { date: "2026-12-03", clock: "10:45" } };
+  const open = cardTags("OPEN", "2026-12-03", "2026-12-02", now);
+  assert.deepEqual(open, { intraday: LIVE_TAG, pulse: "As of 10:42 IST", activity: "As of 02 Dec close", movers: "As of 10:45 IST", news: NEWS_TAG, volatility: "As of 02 Dec close" });
+  // after the close (latest_completed_session is today from 15:30), before the open, weekend and holiday: the close label, whatever the data time says
+  for (const st of ["CLOSED", "PRE-OPEN"]) {
+    assert.deepEqual(cardTags(st, "2026-12-03", "2026-12-03", { currentSession: "2026-12-03", pulse: { date: "2026-12-03", clock: "15:29" }, movers: { date: "2026-12-03", clock: "15:30" } }),
+      { intraday: "As of 03 Dec close", pulse: "As of 03 Dec close", activity: "As of 03 Dec close", movers: "As of 03 Dec close", news: NEWS_TAG, volatility: "As of 03 Dec close" }, st);
+  }
+  assert.equal(cardTags("CLOSED", "2026-12-04", "2026-12-04", { currentSession: null }).pulse, "As of 04 Dec close", "non-trading day: last session close");
+  // fall back to the close label: no time, an earlier day, a pre-open time, no current session
+  const tag = (data: { date: string; clock: string } | null, cur: string | null = "2026-12-03") => sessionTimeTag("OPEN", cur, "2026-12-02", data);
+  assert.equal(tag(null), "As of 02 Dec close");
+  assert.equal(tag({ date: "2026-12-02", clock: "15:30" }), "As of 02 Dec close", "yesterday's time is not today's");
+  assert.equal(tag({ date: "2026-12-03", clock: "08:59" }), "As of 02 Dec close", "a pre-open time is older than the session");
+  assert.equal(tag({ date: "2026-12-03", clock: "09:15" }), "As of 09:15 IST");
+  assert.equal(tag({ date: "2026-12-03", clock: "10:42" }, null), "As of 02 Dec close");
+  // "Live" appears only on the Intraday card, in every state
+  for (const st of ["OPEN", "CLOSED", "PRE-OPEN", null]) {
+    const t = cardTags(st, "2026-12-03", "2026-12-02", now);
+    for (const [id, v] of Object.entries(t)) if (id !== "intraday") assert.ok(!/\blive\b/i.test(v ?? ""), `no "Live" on ${id} (${st})`);
+  }
+  // the data's own time: the index snapshot time is used only when the API says it came from the index snapshot; the movers time from its label
+  assert.deepEqual(indexSnapshotTime({ source: "index_snapshot", as_of: "2026-12-03T10:42:12+05:30" }), { date: "2026-12-03", clock: "10:42" });
+  assert.equal(indexSnapshotTime({ source: "global_cues", as_of: "2026-12-03T06:30:00+05:30" }), null, "the morning global-cues time is not the index time");
+  assert.deepEqual(istDataTime("2026-12-03T05:12:00Z"), { date: "2026-12-03", clock: "10:42" });
+  assert.equal(istDataTime("2026-12-03T10:42:00"), null, "no offset, not used");
+  assert.deepEqual(labelDataTime("As of 3 Dec 2026, 10:45 IST (delayed)", "2026-12-03"), { date: "2026-12-03", clock: "10:45" });
+  assert.equal(labelDataTime("As of 2 Dec 2026 close", "2026-12-02"), null);
+  // the words the owner ruled out never appear in a tag
+  for (const v of Object.values(open)) assert.ok(!/\b(recommended|best|top|strong|new today|fresh picks|today's picks)\b/i.test(v ?? ""), String(v));
+  // the guard really works: a "Live" tag on Pulse would be caught
+  assert.ok(/\blive\b/i.test(LIVE_TAG) && !/\blive\b/i.test(open.pulse ?? "x Live"), "the Live check can see the word");
   assert.equal(closeTag("2026-11-14"), "As of 14 Nov close");
   const cards = strip(read("components/app/market/MarketOverviewCards.tsx"));
   for (const t of ["Intraday", "Market Pulse", "Market Activity", "Top Gainers & Losers", "News", "Volatility"]) assert.ok(cards.includes(`title: "${t}"`), `card ${t}`);

@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, BarChart3, FileText, Newspaper, TrendingUp, Waves, type LucideIcon } from "lucide-react";
 
-import { getMarketOverview } from "@/lib/api/endpoints";
-import { LIVE_TAG, cardTags, type OverviewCardId } from "@/lib/market-overview";
+import { getMarketOverview, getPriceMovers } from "@/lib/api/endpoints";
+import { LIVE_TAG, cardTags, indexSnapshotTime, labelDataTime, type OverviewCardId } from "@/lib/market-overview";
 
 const CARDS: { id: OverviewCardId; href: string; title: string; text: string; icon: LucideIcon }[] = [
   { id: "intraday", href: "/intraday", title: "Intraday", text: "The largest price moves before the open, during the session and after the close.", icon: Activity },
@@ -18,21 +18,26 @@ const CARDS: { id: OverviewCardId; href: string; title: string; text: string; ic
 
 /**
  * Market Overview (18 Nov 2026): six cards, each a one-line description, a tag and a link to its own page. The page itself is static; the one
- * small read that dates the tags (the market status and its date) happens in the browser. "Live" is only ever shown on Intraday, only while the
- * market is open; every other tag is "As of <date> close".
+ * small read that dates the tags (the market status and its date, and the movers list for its time) happens in the browser. "Live" is only ever
+ * shown on Intraday, only while the market is open. Pulse and Gainers & Losers say "As of HH:MM IST" (the data's own time) during the session;
+ * every other tag, and those two outside the session, is "As of <date> close". The rules are in lib/market-overview.ts.
  */
 export function MarketOverviewCards() {
   const [tags, setTags] = useState<Record<OverviewCardId, string | null> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getMarketOverview()
-      .then((env) => {
-        if (!cancelled) setTags(cardTags(env.data.market_state, env.data.as_of_date, env.data.market_session?.latest_completed_session));
-      })
-      .catch(() => {
-        /* the cards still work without a tag */
-      });
+    // The movers list is read only for its own time (the Gainers & Losers tag); without it that card falls back to the close label.
+    Promise.allSettled([getMarketOverview(), getPriceMovers({ revalidate: 60 })]).then(([o, m]) => {
+      if (cancelled || o.status !== "fulfilled") return; // the cards still work without a tag
+      const d = o.value.data;
+      const movers = m.status === "fulfilled" ? labelDataTime(m.value.data.as_of_label, m.value.data.date) : null;
+      setTags(cardTags(d.market_state, d.as_of_date, d.market_session?.latest_completed_session, {
+        currentSession: d.market_session?.current_trading_session,
+        pulse: indexSnapshotTime(d.india_vix),
+        movers,
+      }));
+    });
     return () => {
       cancelled = true;
     };
