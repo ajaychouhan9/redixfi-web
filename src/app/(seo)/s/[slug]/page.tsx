@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSharedScreen, getSignals } from "@/lib/api/endpoints";
-import { DeltaValue } from "@/components/ui/DeltaValue";
 
 // Public, unauthenticated view of a "Share this screen" link
 // (2026-09-11 task). NOT ISR-cached like the canned /screens/[slug] pages
@@ -82,7 +81,7 @@ export default async function SharedScreenPage({ params }: { params: Promise<{ s
             <tr>
               <th className="px-3 py-2">Symbol</th>
               <th className="px-3 py-2">Sector</th>
-              <th className="px-3 py-2">Change</th>
+              {/* 3 Dec 2026: the Change column read delta_1d, the retired Stock Condition change ("—" on every row): removed */}
               <th className="px-3 py-2">Delivery</th>
             </tr>
           </thead>
@@ -91,7 +90,6 @@ export default async function SharedScreenPage({ params }: { params: Promise<{ s
               <tr key={r.symbol} className="border-t border-border">
                 <td className="px-3 py-2 font-medium">{r.symbol}</td>
                 <td className="px-3 py-2 text-xs text-foreground-muted">{r.sector}</td>
-                <td className="px-3 py-2 tabular-nums">{r.delta_1d !== null ? <DeltaValue value={r.delta_1d} /> : "—"}</td>
                 <td className="px-3 py-2 tabular-nums text-xs">{r.delivery_pct !== null ? `${r.delivery_pct}%` : "—"}</td>
               </tr>
             ))}

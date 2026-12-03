@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCannedScreen } from "@/data/canned-screens";
 import { getSignals } from "@/lib/api/endpoints";
-import { DeltaValue } from "@/components/ui/DeltaValue";
 import { cache } from "react";
 import { getFundamentalScreen, FILTERS_NOTE, type FundamentalScreen } from "@/data/fundamental-screens";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
@@ -14,6 +13,7 @@ import { TrialCta } from "@/components/app/TrialCta";
 import { quarterDate } from "@/lib/seo/stock-facts";
 import type { FundamentalsCoverage } from "@/lib/api/types";
 import { closeTag } from "@/lib/market-overview";
+import { hasMoreRows, screenSummary } from "@/lib/screen-lines";
 
 export const revalidate = 120;
 // Without generateStaticParams a dynamic route is rendered on EVERY request and `revalidate` is ignored (found 14 Nov 2026: no-store, no ISR).
@@ -126,6 +126,13 @@ export default async function ScreenPage({ params }: { params: Promise<{ slug: s
   // visitor gets on the real Signals list.
   const env = await getSignals({ ...screen.params, size: 10 }, { revalidate: 120 });
   const readingsTag = closeTag(env.page_info.fundamentals_coverage?.measured_as_of ?? null);
+  const asOfText = readingsTag ? readingsTag.replace(/^As of /, "") : null;
+  const total = env.page_info.total;
+  const shown = env.data.length;
+  // 3 Dec 2026: the "Change" column read delta_1d, the retired Stock Condition score change (shown as "—" on every row). No field holds the
+  // price change of the readings' own session (the list's day_change_pct is today's live change in market hours), so the column is gone.
+  // A screen sorted by volume shows that reading, so the order can be read.
+  const showVolume = screen.params.sort === "volume_ratio";
 
   // ItemList: the accurate Schema.org type for a ranked list of named
   // items (here, stocks matching the screen's real filter/sort) — B8-safe
@@ -163,7 +170,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ slug: s
             <tr>
               <th className="px-3 py-2">Symbol</th>
               <th className="px-3 py-2">Sector</th>
-              <th className="px-3 py-2">Change</th>
+              {showVolume && <th className="px-3 py-2">Volume vs usual</th>}
               <th className="px-3 py-2">Delivery</th>
             </tr>
           </thead>
@@ -176,7 +183,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ slug: s
                   </Link>
                 </td>
                 <td className="px-3 py-2 text-xs text-foreground-muted">{r.sector}</td>
-                <td className="px-3 py-2 tabular-nums">{r.delta_1d !== null ? <DeltaValue value={r.delta_1d} /> : "—"}</td>
+                {showVolume && <td className="px-3 py-2 tabular-nums text-xs">{typeof r.volume_ratio_5d === "number" ? `${r.volume_ratio_5d.toFixed(2)}×` : "—"}</td>}
                 <td className="px-3 py-2 tabular-nums text-xs">{r.delivery_pct !== null ? `${r.delivery_pct}%` : "—"}</td>
               </tr>
             ))}
@@ -185,15 +192,15 @@ export default async function ScreenPage({ params }: { params: Promise<{ slug: s
       </div>
 
       <div className="mt-6 rounded-xl border border-accent/30 bg-accent/5 p-5 text-center">
-        <p className="text-sm font-medium">
-          Showing 10 of {env.page_info.total.toLocaleString("en-IN")} stocks meeting this screen.
-        </p>
-        <Link
-          href="/login"
-          className="mt-3 inline-block rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground"
-        >
-          Sign up to see all {env.page_info.total.toLocaleString("en-IN")}
-        </Link>
+        <p className="text-sm font-medium" data-testid="screen-summary">{screenSummary(screen.params, shown, total, asOfText)}</p>
+        {hasMoreRows(shown, total) && (
+          <Link
+            href="/login"
+            className="mt-3 inline-block rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground"
+          >
+            Sign up to see all {total.toLocaleString("en-IN")}
+          </Link>
+        )}
       </div>
 
       <p className="mt-6 text-center text-xs text-foreground-faint">
