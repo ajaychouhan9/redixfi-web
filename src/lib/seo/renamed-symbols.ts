@@ -13,6 +13,7 @@ export const RENAMED_SYMBOLS: Record<string, string> = {
   SHUKRAPHAR: "SHUKRAMED", // Shukra Pharmaceuticals -> Shukra Med (ISIN INE551C01044), NSE symbol change effective 20 Nov 2026
   VIRAT: "BRAHMVIRAT",    // Virat Industries -> Brahm Virat (ISIN INE467D01017), NSE symbol change effective 19 Nov 2026
   "UMIYA-MRO": "MROTEK",  // Umiya Buildcon -> MRO-TEK Networks (ISIN INE398B01018), NSE symbol change effective 26 Nov 2026
+  LAL: "MONTEIL",         // Lorenzini Apparels -> Monteil (ISIN INE740X01023), NSE symbol change effective 27 Nov 2026
 };
 
 const STOCK_PAGES = ["stocks", "signals", "research"] as const;
