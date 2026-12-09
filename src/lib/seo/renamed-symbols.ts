@@ -14,6 +14,8 @@ export const RENAMED_SYMBOLS: Record<string, string> = {
   VIRAT: "BRAHMVIRAT",    // Virat Industries -> Brahm Virat (ISIN INE467D01017), NSE symbol change effective 19 Nov 2026
   "UMIYA-MRO": "MROTEK",  // Umiya Buildcon -> MRO-TEK Networks (ISIN INE398B01018), NSE symbol change effective 26 Nov 2026
   LAL: "MONTEIL",         // Lorenzini Apparels -> Monteil (ISIN INE740X01023), NSE symbol change effective 27 Nov 2026
+  MAHSCOOTER: "BAJAJNIV", // Maharashtra Scooters -> Bajaj Nivesh (ISIN INE288A01013), NSE symbol change effective 8 Dec 2026
+  ROML: "RAJCC",          // Raj Oil Mills -> Raj Consumer Care (ISIN INE294G01026), NSE symbol change effective 7 Dec 2026
 };
 
 const STOCK_PAGES = ["stocks", "signals", "research"] as const;
