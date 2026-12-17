@@ -16,6 +16,7 @@ export const RENAMED_SYMBOLS: Record<string, string> = {
   LAL: "MONTEIL",         // Lorenzini Apparels -> Monteil (ISIN INE740X01023), NSE symbol change effective 27 Nov 2026
   MAHSCOOTER: "BAJAJNIV", // Maharashtra Scooters -> Bajaj Nivesh (ISIN INE288A01013), NSE symbol change effective 8 Dec 2026
   ROML: "RAJCC",          // Raj Oil Mills -> Raj Consumer Care (ISIN INE294G01026), NSE symbol change effective 7 Dec 2026
+  TAJGVK: "KRISHNAGVK",   // Taj GVK Hotels & Resorts -> Krishna GVK Luxury Hotels (ISIN INE586B01026), NSE symbol change effective 17 Dec 2026
 };
 
 const STOCK_PAGES = ["stocks", "signals", "research"] as const;
